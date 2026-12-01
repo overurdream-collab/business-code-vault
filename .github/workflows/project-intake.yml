@@ -1,0 +1,64 @@
+name: External project intake preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/project-intake.yml'
+      - 'projects/intake/**'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slug: firecrawl
+            repo: firecrawl/firecrawl
+            sha: df77e458c86c98749f42b3c728054496ce67e581
+          - slug: cli-anything
+            repo: HKUDS/CLI-Anything
+            sha: 34f519533bc175d2fe287ab8316b0dd99bb9cc43
+          - slug: opensre
+            repo: Tracer-Cloud/opensre
+            sha: 804081b3dd58c423b07299e0cf43d6f6096f53fb
+          - slug: app-store-compliance
+            repo: mjmirza/app-store-compliance
+            sha: 7732af989fe388f4537e707384bf3b2b62906570
+    steps:
+      - name: Fetch pinned source without executing upstream code
+        env:
+          UPSTREAM: ${{ matrix.repo }}
+          PIN: ${{ matrix.sha }}
+          GIT_LFS_SKIP_SMUDGE: '1'
+          GIT_TERMINAL_PROMPT: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/intake"
+          cd "$RUNNER_TEMP/intake"
+          git init -q
+          git -c core.hooksPath=/dev/null -c protocol.file.allow=never fetch --no-tags --depth=1 "https://github.com/$UPSTREAM.git" "$PIN"
+          test "$(git rev-parse FETCH_HEAD)" = "$PIN"
+          git fsck --full --no-reflogs
+          git ls-tree -r -l -z "$PIN" > "$RUNNER_TEMP/tree.bin"
+          git show "$PIN:LICENSE" > "$RUNNER_TEMP/root-license.txt"
+          python3 - <<'PY'
+          import os, pathlib, json, re
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          records = []
+          for item in (root/"tree.bin").read_bytes().split(b"\x00"):
+              if not item: continue
+              meta, path = item.split(b"\t",1)
+              mode, kind, sha, size = meta.decode().split()
+              records.append((mode,kind,sha,size,path.decode("utf-8","replace")))
+          models = [p for _,_,_,_,p in records if re.search(r"\.(gguf|safetensors|onnx|pt|pth|ckpt|tflite|h5|pkl|npz|bin)$",p,re.I)]
+          sensitive = [p for _,_,_,_,p in records if re.search(r"(^|/)(\.env($|\.)|id_rsa|id_ed25519|credentials\.json)|\.(pem|key|pfx|p12)$",p,re.I)]
+          report = {"source":os.environ["UPSTREAM"],"commit":os.environ["PIN"],"git_integrity":"PASS","tracked_entries":len(records),"tracked_blob_bytes":sum(int(s) for _,_,_,s,_ in records if s.isdigit()),"submodule_count":sum(m=="160000" for m,*_ in records),"model_like_path_count":len(models),"sensitive_like_path_count":len(sensitive),"license_file_present":True,"security_review":"NOT_RUN","runtime_tests":"NOT_RUN","lfs_verification":"PENDING","admission":"HOLD"}
+          print(json.dumps(report,indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f: f.write("### Acquisition preflight (not admission)\n\n```json\n"+json.dumps(report,indent=2)+"\n```\n")
+          PY
+      - name: Explain admission boundary
+        run: echo "No source published, no upstream code executed. Full license, secrets, dependencies, LFS, submodules and isolated runtime testing still required."
