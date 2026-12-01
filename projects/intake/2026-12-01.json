@@ -1,0 +1,53 @@
+{
+  "issue": 3,
+  "items": [
+    {
+      "slug": "firecrawl",
+      "repository": "firecrawl/firecrawl",
+      "commit": "df77e458c86c98749f42b3c728054496ce67e581",
+      "root_license": "AGPL-3.0",
+      "status": "PENDING_REVIEW",
+      "owner_approved_on": "2026-12-01",
+      "snapshot_present": false,
+      "tests": "NOT_RUN",
+      "security_review": "NOT_RUN",
+      "redistribution_review": "PENDING"
+    },
+    {
+      "slug": "cli-anything",
+      "repository": "HKUDS/CLI-Anything",
+      "commit": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+      "root_license": "Apache-2.0",
+      "status": "PENDING_REVIEW",
+      "owner_approved_on": "2026-12-01",
+      "snapshot_present": false,
+      "tests": "NOT_RUN",
+      "security_review": "NOT_RUN",
+      "redistribution_review": "PENDING"
+    },
+    {
+      "slug": "opensre",
+      "repository": "Tracer-Cloud/opensre",
+      "commit": "804081b3dd58c423b07299e0cf43d6f6096f53fb",
+      "root_license": "Apache-2.0",
+      "status": "PENDING_REVIEW",
+      "owner_approved_on": "2026-12-01",
+      "snapshot_present": false,
+      "tests": "NOT_RUN",
+      "security_review": "NOT_RUN",
+      "redistribution_review": "PENDING"
+    },
+    {
+      "slug": "app-store-compliance",
+      "repository": "mjmirza/app-store-compliance",
+      "commit": "7732af989fe388f4537e707384bf3b2b62906570",
+      "root_license": "LicenseRef-OpenRoots-ORA-2.3",
+      "status": "HOLD_LICENSE",
+      "owner_approved_on": "2026-12-01",
+      "snapshot_present": false,
+      "tests": "NOT_RUN",
+      "security_review": "NOT_RUN",
+      "redistribution_review": "PENDING"
+    }
+  ]
+}
